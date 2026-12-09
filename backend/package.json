@@ -1,0 +1,24 @@
+{
+  "name": "nodejs-practise-backend",
+  "version": "1.0.0",
+  "description": "AI mock interview API (Express + MySQL + pluggable LLM providers)",
+  "private": true,
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "migrate": "node scripts/migrate.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18.17"
+  },
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.5",
+    "mysql2": "^3.24.6"
+  }
+}
