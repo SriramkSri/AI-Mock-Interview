@@ -151,6 +151,7 @@ The app then switches to Groq automatically when Gemini doesn't answer.
 
 - **Questions load as you go.** The interview starts with 2 questions. After each answer, the backend prepares the next question in the background, so 2 are always ready and "Next question" opens instantly.
 - **New interviews avoid repeats.** Before writing questions, the backend looks at the last 60 questions from earlier interviews with the same role and technology, and asks the AI to pick different ones. One or two may still overlap.
+- **Focused Java topics.** Besides general `Java`, you can pick `Java - Microservices`, `Java - System Design`, `Java - DSA` or `Java - Multithreading` to practise only that area. DSA questions ask you to explain the approach and its time and space complexity out loud, not to write full code. To add more topics, edit `LANGUAGES` and `TOPIC_GUIDANCE` in `backend/catalog.js`.
 - **Two scores per answer.** Each answer gets a **technical** score (is it correct and deep enough?) and a **communication** score (is it clear, direct and well structured?), both 0-10 with fixed rubrics. You also get a remark for each and an ideal answer. The two scores are independent: a wrong answer explained clearly can still score well on communication.
 - **Report.** Shows the average technical and communication scores. Strengths are topics averaging 7/10 or more on the technical score. Weak topics average below 5.
 

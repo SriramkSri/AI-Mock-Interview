@@ -1,5 +1,5 @@
 // Every provider receives exactly these prompts, so scores stay consistent across providers.
-const { EXPERIENCE_LEVELS } = require('../catalog');
+const { EXPERIENCE_LEVELS, TOPIC_GUIDANCE } = require('../catalog');
 
 const SYSTEM_PROMPT = `You are a senior technical interviewer with more than 10 years of hands-on industry experience.
 You are strict but fair. You hire only candidates who clearly understand what they say.
@@ -31,6 +31,9 @@ EVALUATION RULES:
 
 OUTPUT RULES:
 - Respond with a single valid JSON object only. No markdown, no code fences, no text before or after the JSON.`;
+
+// Extra "Topic focus" line for focused topics such as "Java - DSA".
+const topicFocus = (language) => (TOPIC_GUIDANCE[language] ? `\nTopic focus: ${TOPIC_GUIDANCE[language]}` : '');
 
 function experienceGuidance(value) {
   const level = EXPERIENCE_LEVELS.find((l) => l.value === value);
@@ -69,7 +72,7 @@ function buildQuestionsPrompt({
   return `Prepare part of a technical interview.
 
 Role: ${role}
-Primary technology: ${language}
+Primary technology: ${language}${topicFocus(language)}
 Experience level: ${experienceGuidance(experience)}
 The full interview has ${total} questions. ${range}
 ${alreadyAsked}${askedBefore}
@@ -88,7 +91,7 @@ function buildEvaluationPrompt(question, answer, { role, language, experience })
   return `Evaluate the candidate's answer.
 
 Role: ${role}
-Primary technology: ${language}
+Primary technology: ${language}${topicFocus(language)}
 Experience level: ${experienceGuidance(experience)}
 
 Question:
