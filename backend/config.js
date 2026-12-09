@@ -9,6 +9,8 @@ module.exports = {
   port: int(process.env.PORT, 4000),
   corsOrigin: process.env.CORS_ORIGIN || 'http://localhost:5173',
   trustProxy: process.env.TRUST_PROXY === 'true',
+  // On unless explicitly turned off: delete interviews from earlier days.
+  dailyCleanup: process.env.DAILY_CLEANUP !== 'false',
   db: {
     host: process.env.DB_HOST || '127.0.0.1',
     port: int(process.env.DB_PORT, 3306),

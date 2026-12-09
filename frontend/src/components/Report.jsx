@@ -83,9 +83,15 @@ export default function Report({ id }) {
             {interview.totalQuestions} answered
           </p>
         </div>
-        <div className="overall">
-          <ScoreBadge score={interview.overallScore} large />
-          <span className="muted small">Overall</span>
+        <div className="overall-group">
+          <div className="overall">
+            <ScoreBadge score={interview.overallScore} large />
+            <span className="muted small">Technical</span>
+          </div>
+          <div className="overall">
+            <ScoreBadge score={interview.overallCommunication} large />
+            <span className="muted small">Communication</span>
+          </div>
         </div>
       </div>
 
@@ -122,7 +128,8 @@ export default function Report({ id }) {
               <th>#</th>
               <th>Question</th>
               <th>Your answer</th>
-              <th>Score</th>
+              <th>Technical</th>
+              <th>Communication</th>
               <th>Remark</th>
               <th>Ideal answer</th>
             </tr>
@@ -139,7 +146,17 @@ export default function Report({ id }) {
                 <td>
                   <ScoreBadge score={q.score} />
                 </td>
-                <td>{q.remark}</td>
+                <td>
+                  <ScoreBadge score={q.communicationScore} />
+                </td>
+                <td>
+                  {q.remark}
+                  {q.communicationRemark && (
+                    <p className="comm-remark">
+                      <strong>Communication:</strong> {q.communicationRemark}
+                    </p>
+                  )}
+                </td>
                 <td>{q.idealAnswer}</td>
               </tr>
             ))}

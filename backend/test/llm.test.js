@@ -10,7 +10,7 @@ const recorder = () => {
   const lines = [];
   return { lines, log: (m) => lines.push(m), warn: (m) => lines.push(m), error: (m) => lines.push(m) };
 };
-const goodEval = { score: 7, remark: 'Good.', idealAnswer: 'Ideal.' };
+const goodEval = { score: 7, remark: 'Good.', communicationScore: 6, communicationRemark: 'Clear.', idealAnswer: 'Ideal.' };
 
 // Fake adapter whose evaluateAnswer runs a queue of behaviours.
 function fake(name, behaviours) {
@@ -39,7 +39,9 @@ test('uses first provider when it succeeds', async () => {
   const llm = createLLM({ adapters: [a, b], logger: silent });
   const r = await llm.evaluateAnswer('q', 'a', {});
   assert.equal(r.provider, 'gemini');
-  assert.deepEqual({ score: r.score, remark: r.remark, idealAnswer: r.idealAnswer }, goodEval);
+  const { provider, ...evaluation } = r;
+  assert.equal(provider, 'gemini');
+  assert.deepEqual(evaluation, goodEval);
   assert.equal(b.calls.count, 0);
 });
 
@@ -176,12 +178,12 @@ function mockFetch(responder) {
 
 test('gemini adapter: parses and normalizes evaluation', async () => {
   const m = mockFetch(() => ({
-    body: { candidates: [{ content: { parts: [{ text: '```json\n{"score":"8.6","remark":" ok ","ideal_answer":"x"}\n```' }] } }] },
+    body: { candidates: [{ content: { parts: [{ text: '```json\n{"score":"8.6","remark":" ok ","communication_score":5.4,"communication_remark":"tidy","ideal_answer":"x"}\n```' }] } }] },
   }));
   try {
     const g = createGemini({ apiKey: 'KEY', model: 'gemini-2.5-flash', timeoutMs: 1000 });
     const r = await g.evaluateAnswer('What is X?', 'X is Y', { role: 'Backend Developer', language: 'Node.js', experience: '1-3' });
-    assert.deepEqual(r, { score: 9, remark: 'ok', idealAnswer: 'x' });
+    assert.deepEqual(r, { score: 9, remark: 'ok', communicationScore: 5, communicationRemark: 'tidy', idealAnswer: 'x' });
     assert.equal(m.requests[0].init.headers['x-goog-api-key'], 'KEY');
     assert.equal(m.requests[0].body.generationConfig.temperature, 0);
     assert.ok(m.requests[0].body.contents[0].parts[0].text.includes('X is Y'));

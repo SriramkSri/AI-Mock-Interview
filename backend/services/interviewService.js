@@ -197,9 +197,19 @@ async function submitAnswer(id, { questionId, answer }) {
   // `answer IS NULL` guard prevents a double submit from overwriting the first result.
   const [upd] = await pool.query(
     `UPDATE interview_questions
-     SET answer = ?, score = ?, remark = ?, ideal_answer = ?, provider = ?, answered_at = NOW()
+     SET answer = ?, score = ?, remark = ?, communication_score = ?, communication_remark = ?,
+         ideal_answer = ?, provider = ?, answered_at = NOW()
      WHERE id = ? AND answer IS NULL`,
-    [answer, evaluation.score, evaluation.remark, evaluation.idealAnswer, evaluation.provider, questionId]
+    [
+      answer,
+      evaluation.score,
+      evaluation.remark,
+      evaluation.communicationScore,
+      evaluation.communicationRemark,
+      evaluation.idealAnswer,
+      evaluation.provider,
+      questionId,
+    ]
   );
   if (upd.affectedRows === 0) {
     throw new AppError(409, 'That question was already answered. Loading the next one.', 'OUT_OF_ORDER');
@@ -212,15 +222,18 @@ async function submitAnswer(id, { questionId, answer }) {
   if (done) {
     await pool.query(
       `UPDATE interviews SET status = 'completed', completed_at = NOW(),
-         overall_score = (SELECT ROUND(AVG(score), 1) FROM interview_questions WHERE interview_id = ?)
+         overall_score = (SELECT ROUND(AVG(score), 1) FROM interview_questions WHERE interview_id = ?),
+         overall_communication = (SELECT ROUND(AVG(communication_score), 1) FROM interview_questions WHERE interview_id = ?)
        WHERE id = ?`,
-      [id, id]
+      [id, id, id]
     );
   }
 
   return {
     score: evaluation.score,
     remark: evaluation.remark,
+    communicationScore: evaluation.communicationScore,
+    communicationRemark: evaluation.communicationRemark,
     idealAnswer: evaluation.idealAnswer,
     provider: evaluation.provider,
     done,
@@ -251,7 +264,8 @@ function summarizeTopics(questions) {
 async function getReport(id) {
   const interview = await getInterview(id);
   const [rows] = await pool.query(
-    `SELECT order_no, topic, question, answer, score, remark, ideal_answer, provider
+    `SELECT order_no, topic, question, answer, score, remark, communication_score, communication_remark,
+            ideal_answer, provider
      FROM interview_questions WHERE interview_id = ? ORDER BY order_no`,
     [id]
   );
@@ -262,16 +276,21 @@ async function getReport(id) {
     answer: r.answer,
     score: r.score,
     remark: r.remark,
+    communicationScore: r.communication_score,
+    communicationRemark: r.communication_remark,
     idealAnswer: r.ideal_answer,
     provider: r.provider,
   }));
   const answered = questions.filter((q) => q.score !== null);
+  const average = (list) =>
+    list.length ? Math.round((list.reduce((s, n) => s + n, 0) / list.length) * 10) / 10 : null;
   const overallScore =
-    interview.overall_score !== null
-      ? Number(interview.overall_score)
-      : answered.length
-        ? Math.round((answered.reduce((s, q) => s + q.score, 0) / answered.length) * 10) / 10
-        : null;
+    interview.overall_score !== null ? Number(interview.overall_score) : average(answered.map((q) => q.score));
+  // Answers given before communication scoring existed have no communication score; they are left out.
+  const overallCommunication =
+    interview.overall_communication !== null
+      ? Number(interview.overall_communication)
+      : average(answered.map((q) => q.communicationScore).filter((s) => s !== null));
 
   return {
     interview: {
@@ -284,6 +303,7 @@ async function getReport(id) {
       createdAt: interview.created_at,
       completedAt: interview.completed_at,
       overallScore,
+      overallCommunication,
     },
     answeredCount: answered.length,
     questions,

@@ -94,9 +94,14 @@ export default function Interview({ id }) {
         <div className="feedback">
           <div className="feedback-head">
             <ScoreBadge score={result.score} />
-            <strong>Interviewer feedback</strong>
+            <strong>Technical</strong>
           </div>
           <p>{result.remark}</p>
+          <div className="feedback-head">
+            <ScoreBadge score={result.communicationScore} />
+            <strong>Communication</strong>
+          </div>
+          <p>{result.communicationRemark}</p>
           <h4>Ideal answer</h4>
           <p className="ideal">{result.idealAnswer}</p>
           <button

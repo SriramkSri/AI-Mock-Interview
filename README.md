@@ -151,8 +151,14 @@ The app then switches to Groq automatically when Gemini doesn't answer.
 
 - **Questions load as you go.** The interview starts with 2 questions. After each answer, the backend prepares the next question in the background, so 2 are always ready and "Next question" opens instantly.
 - **New interviews avoid repeats.** Before writing questions, the backend looks at the last 60 questions from earlier interviews with the same role and technology, and asks the AI to pick different ones. One or two may still overlap.
-- **Scoring.** Each answer is scored 0-10 with a fixed rubric, a short remark and an ideal answer.
-- **Report.** Strengths are topics averaging 7/10 or more. Weak topics average below 5.
+- **Two scores per answer.** Each answer gets a **technical** score (is it correct and deep enough?) and a **communication** score (is it clear, direct and well structured?), both 0-10 with fixed rubrics. You also get a remark for each and an ideal answer. The two scores are independent: a wrong answer explained clearly can still score well on communication.
+- **Report.** Shows the average technical and communication scores. Strengths are topics averaging 7/10 or more on the technical score. Weak topics average below 5.
+
+- **Fresh start every day.** Interviews from earlier days are deleted automatically, together with their questions and answers. The backend checks when it starts and then every hour, so this works even if the computer was off at midnight. An interview started in the last 2 hours is kept until a later check, so a late-night session isn't lost. To keep your history, set `DAILY_CLEANUP=false` in `backend/.env`. Because old interviews are deleted, the first interview of a new day may repeat questions from earlier days.
+
+### Updating an existing copy
+
+If you downloaded the project before and pull a newer version, run `npm run migrate` again inside `backend`. It only adds what's new, such as the communication score columns, and keeps your old interviews.
 
 ## Tech stack
 
@@ -174,7 +180,7 @@ AI-Mock-Interview/
     db.js                     # mysql2 pool
     catalog.js                # roles, languages, experience levels, counts
     errors.js                 # AppError / ProviderError / InvalidOutputError
-    migrations/001_init.sql   # database tables
+    migrations/               # 001 database tables, 002 communication score columns
     scripts/migrate.js        # creates the database and applies migrations once each
     middleware/               # rate limiting, error handler
     routes/                   # /api/interviews, /api/health
@@ -200,8 +206,8 @@ AI-Mock-Interview/
 | Table | What it stores |
 |---|---|
 | `users` | Optional name and email entered before an interview |
-| `interviews` | One row per interview: role, technology, experience, number of questions, status, overall score |
-| `interview_questions` | One row per question: question, answer, score, remark, ideal answer |
+| `interviews` | One row per interview: role, technology, experience, number of questions, status, average technical and communication scores |
+| `interview_questions` | One row per question: question, answer, technical score and remark, communication score and remark, ideal answer |
 
 ## Useful commands (inside `backend`)
 
@@ -222,7 +228,7 @@ Health checks:
 | GET | `/api/meta` | Roles, languages, experience levels, question counts |
 | POST | `/api/interviews` | Body `{role, language, experience, numQuestions, name?, email?}`. Creates the interview with its first 2 questions and returns `{id, ...}` |
 | GET | `/api/interviews/:id/next` | `{done:false, question:{id, orderNo, topic, question}, progress}` or `{done:true}` |
-| POST | `/api/interviews/:id/answer` | Body `{questionId, answer}`. Returns `{score, remark, idealAnswer, provider, done, progress}` |
+| POST | `/api/interviews/:id/answer` | Body `{questionId, answer}`. Returns `{score, remark, communicationScore, communicationRemark, idealAnswer, provider, done, progress}` |
 | GET | `/api/interviews/:id/report` | Interview, per-question rows, `strengths`, `weakTopics` |
 | GET | `/api/health` | DB check |
 | GET | `/api/health/providers` | Provider and model order, cooldown status, last error |

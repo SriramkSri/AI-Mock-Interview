@@ -15,7 +15,8 @@ export function downloadReportPdf({ interview, questions, strengths, weakTopics,
   doc.text(`${interview.role}  |  ${interview.language}  |  ${exp}`, margin, y);
   y += 16;
   doc.text(
-    `Overall score: ${interview.overallScore ?? '-'} / 10   (${answeredCount}/${interview.totalQuestions} answered)`,
+    `Technical: ${interview.overallScore ?? '-'} / 10   Communication: ${interview.overallCommunication ?? '-'} / 10   ` +
+      `(${answeredCount}/${interview.totalQuestions} answered)`,
     margin,
     y
   );
@@ -29,24 +30,32 @@ export function downloadReportPdf({ interview, questions, strengths, weakTopics,
   autoTable(doc, {
     startY: y + 8,
     margin: { left: margin, right: margin },
-    head: [['#', 'Question', 'Your Answer', 'Score', 'Remark', 'Ideal Answer']],
-    body: questions.map((q) => [
-      q.orderNo,
-      q.question,
-      q.answer ?? 'Not answered',
-      q.score === null ? '-' : `${q.score}/10`,
-      q.remark ?? '',
-      q.idealAnswer ?? '',
-    ]),
+    head: [['#', 'Question', 'Your Answer', 'Technical', 'Comm.', 'Remark', 'Ideal Answer']],
+    body: questions.map((q) => {
+      const outOf10 = (s) => (s === null || s === undefined ? '-' : `${s}/10`);
+      const remark = [q.remark, q.communicationRemark && `Communication: ${q.communicationRemark}`]
+        .filter(Boolean)
+        .join('\n\n');
+      return [
+        q.orderNo,
+        q.question,
+        q.answer ?? 'Not answered',
+        outOf10(q.score),
+        outOf10(q.communicationScore),
+        remark,
+        q.idealAnswer ?? '',
+      ];
+    }),
     styles: { fontSize: 8, cellPadding: 4, valign: 'top', overflow: 'linebreak' },
     headStyles: { fillColor: [37, 99, 235] },
     columnStyles: {
       0: { cellWidth: 22 },
-      1: { cellWidth: 150 },
-      2: { cellWidth: 170 },
-      3: { cellWidth: 40, halign: 'center' },
-      4: { cellWidth: 170 },
-      5: { cellWidth: 'auto' },
+      1: { cellWidth: 140 },
+      2: { cellWidth: 160 },
+      3: { cellWidth: 48, halign: 'center' },
+      4: { cellWidth: 40, halign: 'center' },
+      5: { cellWidth: 170 },
+      6: { cellWidth: 'auto' },
     },
   });
 

@@ -57,21 +57,28 @@ function validateQuestions(provider, data, expectedCount, previous = [], avoid =
   return [...fresh, ...repeats].slice(0, expectedCount);
 }
 
+// Integer 0-10, or throws if the value isn't a number.
+function toScore(provider, value, field) {
+  const raw = typeof value === 'string' ? Number.parseFloat(value) : value;
+  if (typeof raw !== 'number' || !Number.isFinite(raw)) {
+    throw new InvalidOutputError(provider, `"${field}" is not a number`);
+  }
+  return Math.min(10, Math.max(0, Math.round(raw)));
+}
+
 function validateEvaluation(provider, data) {
   if (!data || typeof data !== 'object') {
     throw new InvalidOutputError(provider, 'Evaluation is not an object');
   }
-  const rawScore = typeof data.score === 'string' ? Number.parseFloat(data.score) : data.score;
-  if (typeof rawScore !== 'number' || !Number.isFinite(rawScore)) {
-    throw new InvalidOutputError(provider, '"score" is not a number');
-  }
+  const score = toScore(provider, data.score, 'score');
+  const communicationScore = toScore(provider, data.communicationScore ?? data.communication_score, 'communicationScore');
   const remark = clean(data.remark);
+  const communicationRemark = clean(data.communicationRemark ?? data.communication_remark);
   const idealAnswer = clean(data.idealAnswer ?? data.ideal_answer);
-  if (!remark || !idealAnswer) {
-    throw new InvalidOutputError(provider, '"remark" or "idealAnswer" missing');
+  if (!remark || !idealAnswer || !communicationRemark) {
+    throw new InvalidOutputError(provider, '"remark", "communicationRemark" or "idealAnswer" missing');
   }
-  const score = Math.min(10, Math.max(0, Math.round(rawScore)));
-  return { score, remark, idealAnswer };
+  return { score, remark, communicationScore, communicationRemark, idealAnswer };
 }
 
 module.exports = { extractJson, validateQuestions, validateEvaluation };

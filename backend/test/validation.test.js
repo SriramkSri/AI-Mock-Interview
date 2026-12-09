@@ -15,16 +15,22 @@ test('extractJson rejects garbage', () => {
   }
 });
 
-test('validateEvaluation clamps and rounds score', () => {
-  assert.equal(validateEvaluation('p', { score: 14, remark: 'r', idealAnswer: 'i' }).score, 10);
-  assert.equal(validateEvaluation('p', { score: -2, remark: 'r', idealAnswer: 'i' }).score, 0);
-  assert.equal(validateEvaluation('p', { score: 6.4, remark: 'r', idealAnswer: 'i' }).score, 6);
+const ev = (extra) => ({ score: 5, remark: 'r', communicationScore: 5, communicationRemark: 'c', idealAnswer: 'i', ...extra });
+
+test('validateEvaluation clamps and rounds both scores', () => {
+  assert.equal(validateEvaluation('p', ev({ score: 14 })).score, 10);
+  assert.equal(validateEvaluation('p', ev({ score: -2 })).score, 0);
+  assert.equal(validateEvaluation('p', ev({ score: 6.4 })).score, 6);
+  assert.equal(validateEvaluation('p', ev({ communicationScore: 11 })).communicationScore, 10);
+  assert.equal(validateEvaluation('p', ev({ communicationScore: '7.6' })).communicationScore, 8);
 });
 
 test('validateEvaluation rejects missing fields', () => {
-  assert.throws(() => validateEvaluation('p', { score: 'abc', remark: 'r', idealAnswer: 'i' }), InvalidOutputError);
-  assert.throws(() => validateEvaluation('p', { score: 5, remark: '', idealAnswer: 'i' }), InvalidOutputError);
-  assert.throws(() => validateEvaluation('p', { score: 5, remark: 'r' }), InvalidOutputError);
+  assert.throws(() => validateEvaluation('p', ev({ score: 'abc' })), InvalidOutputError);
+  assert.throws(() => validateEvaluation('p', ev({ remark: '' })), InvalidOutputError);
+  assert.throws(() => validateEvaluation('p', ev({ idealAnswer: undefined })), InvalidOutputError);
+  assert.throws(() => validateEvaluation('p', ev({ communicationScore: undefined })), InvalidOutputError);
+  assert.throws(() => validateEvaluation('p', ev({ communicationRemark: ' ' })), InvalidOutputError);
 });
 
 test('validateQuestions trims to requested count and fills topic', () => {
